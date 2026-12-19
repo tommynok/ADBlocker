@@ -1,0 +1,59 @@
+# Copyright (C) 2026 Mercury Li
+# SPDX-License-Identifier: GPL-3.0-only
+
+name: Build Release APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build release APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Build release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          ADBLOCKER_SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          ADBLOCKER_SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          ADBLOCKER_SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$ADBLOCKER_SIGNING_STORE_PASSWORD" ] &&
+            [ -n "$ADBLOCKER_SIGNING_KEY_ALIAS" ] && [ -n "$ADBLOCKER_SIGNING_KEY_PASSWORD" ]; then
+            umask 077
+            signing_dir="$(mktemp -d "$RUNNER_TEMP/adblocker-signing.XXXXXX")"
+            trap 'rm -rf -- "$signing_dir"' EXIT
+            export ADBLOCKER_SIGNING_STORE_FILE="$signing_dir/release.jks"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ADBLOCKER_SIGNING_STORE_FILE"
+            unset KEYSTORE_BASE64
+          else
+            echo "SIGNING_* secrets not set; building release APK with debug key"
+            unset ADBLOCKER_SIGNING_STORE_PASSWORD ADBLOCKER_SIGNING_KEY_ALIAS ADBLOCKER_SIGNING_KEY_PASSWORD
+          fi
+
+          ./scripts/build.sh --locked
+          version="$(sed -n 's/^version=//p' module/module.prop)"
+          cp "out/adblocker-$version.apk.zip" "out/adblocker-$version.apk"
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: adblocker-release-apk
+          path: |
+            out/adblocker-*.apk
+            out/adblocker-*.apk.zip
+          if-no-files-found: error

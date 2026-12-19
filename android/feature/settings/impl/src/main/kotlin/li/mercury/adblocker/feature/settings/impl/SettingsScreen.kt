@@ -245,8 +245,7 @@ private fun SettingsBar(scrollBehavior: TopAppBarScrollBehavior, onBack: () -> U
     )
 }
 
-private fun Context.securityUrl(): String =
-    if (resources.configuration.locales[0]?.language == "ru") SECURITY_URL_RU else SECURITY_URL
+private fun Context.securityUrl(): String = if (resources.configuration.locales[0]?.language == "ru") SECURITY_URL_RU else SECURITY_URL
 
 private fun Context.openLink(url: String) {
     try {

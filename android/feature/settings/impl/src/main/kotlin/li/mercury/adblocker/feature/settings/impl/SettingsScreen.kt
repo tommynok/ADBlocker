@@ -158,10 +158,7 @@ internal fun SettingsScreen(
     var choosingInterval by rememberSaveable { mutableStateOf(false) }
     var activeSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
     val context = LocalContext.current
-    val openCosmeticSecurity = {
-        val url = if (context.resources.configuration.locales[0]?.language == "ru") SECURITY_URL_RU else SECURITY_URL
-        context.openLink(url)
-    }
+    val openCosmeticSecurity = { context.openLink(context.securityUrl()) }
     val data = state.userData
     val service = state.service
     Scaffold(
@@ -247,6 +244,9 @@ private fun SettingsBar(scrollBehavior: TopAppBarScrollBehavior, onBack: () -> U
         scrollBehavior = scrollBehavior,
     )
 }
+
+private fun Context.securityUrl(): String =
+    if (resources.configuration.locales[0]?.language == "ru") SECURITY_URL_RU else SECURITY_URL
 
 private fun Context.openLink(url: String) {
     try {

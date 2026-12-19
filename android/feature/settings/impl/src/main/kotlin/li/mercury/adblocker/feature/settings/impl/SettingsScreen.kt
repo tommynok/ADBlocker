@@ -68,6 +68,7 @@ import li.mercury.adblocker.core.ui.pageMargin
 private const val SOURCE_URL = "https://github.com/lihenggui/ADBlocker"
 
 private const val SECURITY_URL = "$SOURCE_URL/blob/main/SECURITY.md#hiding-page-elements"
+private const val SECURITY_URL_RU = "$SOURCE_URL/blob/main/SECURITY.ru.md#скрытие-элементов-страниц"
 
 private enum class SettingsSheet { Pinned, Proxy }
 
@@ -157,7 +158,10 @@ internal fun SettingsScreen(
     var choosingInterval by rememberSaveable { mutableStateOf(false) }
     var activeSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
     val context = LocalContext.current
-    val openCosmeticSecurity = { context.openLink(SECURITY_URL) }
+    val openCosmeticSecurity = {
+        val url = if (context.resources.configuration.locales[0]?.language == "ru") SECURITY_URL_RU else SECURITY_URL
+        context.openLink(url)
+    }
     val data = state.userData
     val service = state.service
     Scaffold(
